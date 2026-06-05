@@ -1,0 +1,12 @@
+# Credenciales y configuración personal
+config.py
+
+# Datos de negocios y logs
+*.csv
+estado_diario.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outreach Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg:       #0e0f11;
+    --surface:  #16181c;
+    --border:   #252830;
+    --accent:   #6affa0;
+    --accent2:  #5b9eff;
+    --warn:     #ffb347;
+    --danger:   #ff6b6b;
+    --txt:      #d4d6db;
+    --txt2:     #7a7e8a;
+    --mono:     'DM Mono', monospace;
+    --sans:     'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: #fff;
+    margin-top: 4px;
+  }
+
+  .last-update {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--txt2);
+    text-align: right;
+  }
+
+  /* ---- Métricas principales ---- */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metric::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+
+  .metric.email::before  { background: var(--accent2); }
+  .metric.wa::before     { background: var(--accent); }
+  .metric.error::before  { background: var(--danger); }
+  .metric.total::before  { background: var(--warn); }
+
+  .metric-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--txt2);
+    margin-bottom: 8px;
+  }
+
+  .metric-value {
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 500;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--txt2);
+    margin-top: 6px;
+  }
+
+  /* ---- Barras de progreso ---- */
+  .progress-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 28px;
+  }
+
+  .progress-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--txt2);
+    margin-bottom: 16px;
+  }
+
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+
+  .progress-label {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--txt2);
+    width: 90px;
+    flex-shrink: 0;
+  }
+
+  .progress-track {
+    flex: 1;
+    background: var(--border);
+    border-radius: 3px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+
+  .progress-fill.email { background: var(--accent2); }
+  .progress-fill.wa    { background: var(--accent); }
+
+  .progress-count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--txt);
+    width: 60px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* ---- Filtros y tabla ---- */
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--txt2);
+  }
+
+  .filters {
+    display: flex;
+    gap: 8px;
+  }
+
+  .filter-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--txt2);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.06em;
+  }
+
+  .filter-btn:hover,
+  .filter-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ---- Tabla ---- */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--txt2);
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+  tbody td {
+    padding: 11px 16px;
+    font-size: 13px;
+    color: var(--txt);
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    padding: 2px 8px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+
+  .badge-ok      { background: rgba(106,255,160,0.12); color: var(--accent); }
+  .badge-error   { background: rgba(255,107,107,0.12); color: var(--danger); }
+  .badge-email   { background: rgba(91,158,255,0.12); color: var(--accent2); }
+  .badge-wa      { background: rgba(106,255,160,0.12); color: var(--accent); }
+
+  .nombre-cell { font-weight: 500; color: #fff; }
+  .tipo-cell   { color: var(--txt2); font-size: 12px; }
+  .hora-cell   { font-family: var(--mono); font-size: 11px; color: var(--txt2); }
+
+  /* ---- Por rubro ---- */
+  .rubros-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .rubro-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+
+  .rubro-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #fff;
+    margin-bottom: 4px;
+    text-transform: capitalize;
+  }
+
+  .rubro-count {
+    font-family: var(--mono);
+    font-size: 22px;
+    color: var(--warn);
+    line-height: 1.2;
+  }
+
+  .rubro-sub {
+    font-size: 11px;
+    color: var(--txt2);
+    margin-top: 2px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 48px;
+    color: var(--txt2);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  /* ---- Input CSV ---- */
+  .upload-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .upload-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--txt2);
+    flex-shrink: 0;
+  }
+
+  input[type="file"] {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--txt);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    flex: 1;
+  }
+
+  .refresh-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 7px 16px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+
+  .refresh-btn:hover { opacity: 0.85; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Outreach System · Madrid</div>
+    <h1>Panel de Control</h1>
+  </div>
+  <div class="last-update" id="lastUpdate">—</div>
+</header>
+
+<!-- Upload log CSV -->
+<div class="upload-section">
+  <span class="upload-label">Log CSV</span>
+  <input type="file" id="csvInput" accept=".csv" />
+  <button class="refresh-btn" onclick="loadSampleData()">Ver demo</button>
+</div>
+
+<!-- Métricas -->
+<div class="metrics">
+  <div class="metric total">
+    <div class="metric-label">Total enviados</div>
+    <div class="metric-value" id="metTotal">0</div>
+    <div class="metric-sub">todos los canales</div>
+  </div>
+  <div class="metric email">
+    <div class="metric-label">Emails</div>
+    <div class="metric-value" id="metEmail">0</div>
+    <div class="metric-sub" id="metEmailSub">de 40 hoy</div>
+  </div>
+  <div class="metric wa">
+    <div class="metric-label">WhatsApp</div>
+    <div class="metric-value" id="metWa">0</div>
+    <div class="metric-sub" id="metWaSub">de 20 hoy</div>
+  </div>
+  <div class="metric error">
+    <div class="metric-label">Con error</div>
+    <div class="metric-value" id="metError">0</div>
+    <div class="metric-sub">revisar log</div>
+  </div>
+</div>
+
+<!-- Progreso diario -->
+<div class="progress-section">
+  <div class="progress-title">Progreso diario</div>
+  <div class="progress-row">
+    <span class="progress-label">Email</span>
+    <div class="progress-track"><div class="progress-fill email" id="progEmail" style="width:0%"></div></div>
+    <span class="progress-count" id="progEmailTxt">0 / 40</span>
+  </div>
+  <div class="progress-row">
+    <span class="progress-label">WhatsApp</span>
+    <div class="progress-track"><div class="progress-fill wa" id="progWa" style="width:0%"></div></div>
+    <span class="progress-count" id="progWaTxt">0 / 20</span>
+  </div>
+</div>
+
+<!-- Por rubro -->
+<div id="rubrosGrid" class="rubros-grid"></div>
+
+<!-- Tabla de envíos -->
+<div class="table-header">
+  <span class="section-title">Historial de envíos</span>
+  <div class="filters">
+    <button class="filter-btn active" onclick="filtrar('todos', this)">Todos</button>
+    <button class="filter-btn" onclick="filtrar('email', this)">Email</button>
+    <button class="filter-btn" onclick="filtrar('whatsapp', this)">WhatsApp</button>
+    <button class="filter-btn" onclick="filtrar('ERROR', this)">Errores</button>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Hora</th>
+        <th>Negocio</th>
+        <th>Tipo</th>
+        <th>Canal</th>
+        <th>Contacto</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody">
+      <tr><td colspan="6" class="empty">Carga tu log_envios.csv para ver el historial</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+let allRows = [];
+let filtroActivo = 'todos';
+
+// Hoy en formato YYYY-MM-DD
+const hoy = new Date().toISOString().slice(0,10);
+
+document.getElementById('csvInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => parseCSV(evt.target.result);
+  reader.readAsText(file, 'UTF-8');
+});
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return;
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g,''));
+  const rows = lines.slice(1).map(line => {
+    const vals = line.split(',').map(v => v.trim().replace(/^"|"$/g,''));
+    const obj = {};
+    headers.forEach((h,i) => obj[h] = vals[i] || '');
+    return obj;
+  });
+  allRows = rows;
+  renderAll();
+}
+
+function renderAll() {
+  const hoyRows = allRows.filter(r => r.fecha === hoy);
+
+  // Métricas
+  const emails  = hoyRows.filter(r => r.canal === 'email');
+  const was     = hoyRows.filter(r => r.canal === 'whatsapp');
+  const errores = allRows.filter(r => r.estado === 'ERROR');
+
+  document.getElementById('metTotal').textContent  = allRows.length;
+  document.getElementById('metEmail').textContent  = emails.length;
+  document.getElementById('metWa').textContent     = was.length;
+  document.getElementById('metError').textContent  = errores.length;
+
+  // Progreso
+  const pe = Math.min(100, (emails.length / 40) * 100);
+  const pw = Math.min(100, (was.length / 20) * 100);
+  document.getElementById('progEmail').style.width = pe + '%';
+  document.getElementById('progWa').style.width    = pw + '%';
+  document.getElementById('progEmailTxt').textContent = `${emails.length} / 40`;
+  document.getElementById('progWaTxt').textContent    = `${was.length} / 20`;
+
+  // Por rubro
+  const rubros = {};
+  allRows.forEach(r => {
+    if (!rubros[r.tipo]) rubros[r.tipo] = { total: 0, ok: 0 };
+    rubros[r.tipo].total++;
+    if (r.estado === 'OK') rubros[r.tipo].ok++;
+  });
+  const rubrosHTML = Object.entries(rubros).map(([rubro, data]) => `
+    <div class="rubro-card">
+      <div class="rubro-name">${rubro || 'sin tipo'}</div>
+      <div class="rubro-count">${data.total}</div>
+      <div class="rubro-sub">${data.ok} enviados OK</div>
+    </div>
+  `).join('');
+  document.getElementById('rubrosGrid').innerHTML = rubrosHTML || '';
+
+  // Tabla
+  renderTabla();
+
+  document.getElementById('lastUpdate').innerHTML =
+    'Actualizado<br>' + new Date().toLocaleTimeString('es-ES');
+}
+
+function renderTabla() {
+  let rows = allRows;
+  if (filtroActivo !== 'todos') {
+    if (filtroActivo === 'ERROR') {
+      rows = rows.filter(r => r.estado === 'ERROR');
+    } else {
+      rows = rows.filter(r => r.canal === filtroActivo);
+    }
+  }
+
+  if (rows.length === 0) {
+    document.getElementById('tableBody').innerHTML =
+      '<tr><td colspan="6" class="empty">Sin registros para este filtro</td></tr>';
+    return;
+  }
+
+  // Últimos 100, más recientes primero
+  const recent = rows.slice().reverse().slice(0, 100);
+  document.getElementById('tableBody').innerHTML = recent.map(r => `
+    <tr>
+      <td class="hora-cell">${r.hora || '—'}</td>
+      <td class="nombre-cell">${r.nombre || '—'}</td>
+      <td class="tipo-cell">${r.tipo || '—'}</td>
+      <td><span class="badge badge-${r.canal === 'email' ? 'email' : 'wa'}">${r.canal || '—'}</span></td>
+      <td class="hora-cell">${r.contacto || '—'}</td>
+      <td><span class="badge badge-${r.estado === 'OK' ? 'ok' : 'error'}">${r.estado || '—'}</span></td>
+    </tr>
+  `).join('');
+}
+
+function filtrar(tipo, btn) {
+  filtroActivo = tipo;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTabla();
+}
+
+function loadSampleData() {
+  const sample = `fecha,hora,nombre,tipo,zona,canal,contacto,asunto,estado,error
+${hoy},09:14:32,Maison Eduardo Sánchez,peluqueria,"Salamanca, Madrid",email,bonjour@maisoneduardosanchez.com,Una idea para no perder reservas,OK,
+${hoy},09:27:11,Miguel Alarcón Estilista,peluqueria,"Salamanca, Madrid",whatsapp,+34614146316,,OK,
+${hoy},09:52:44,Inmobiliaria Gonzalez,inmobiliaria,"Chamberí, Madrid",email,info@imgonzalez.es,Una herramienta que puede ahorrarte tiempo con leads,OK,
+${hoy},10:08:19,Asesoría Pérez & Asociados,gestoria,"Centro, Madrid",email,contacto@asesoriaperez.com,Algo que podría ayudarte con los excels de clientes,OK,
+${hoy},10:31:55,Centro Estética Beleza,centro de estetica,"Retiro, Madrid",whatsapp,+34912345678,,ERROR,Número no válido
+${hoy},10:47:02,Peluquería Lu&Os,peluqueria,"Moncloa, Madrid",email,info@luandos.com,Una idea para no perder reservas,OK,
+2025-05-29,15:22:10,Carlos Diezma Estilistas,peluqueria,"Salamanca, Madrid",email,hola@carlosdiezma.com,Una idea para no perder reservas,OK,
+2025-05-29,15:55:44,Gestiones Madrid SL,gestoria,"Arganzuela, Madrid",email,admin@gestionesmadrid.es,Algo que podría ayudarte con los excels de clientes,OK,`;
+
+  parseCSV(sample);
+}
+</script>
+</body>
+</html>
